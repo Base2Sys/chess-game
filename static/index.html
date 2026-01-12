@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chess Game - Player vs Computer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .container {
+            display: flex;
+            gap: 30px;
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        .game-section {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .chess-board {
+            display: grid;
+            grid-template-columns: repeat(8, 60px);
+            grid-template-rows: repeat(8, 60px);
+            gap: 0;
+            border: 3px solid #333;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.2);
+        }
+
+        .square {
+            width: 60px;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 45px;
+            cursor: pointer;
+            user-select: none;
+            position: relative;
+            transition: all 0.2s;
+        }
+
+        .square.light {
+            background-color: #f0d9b5;
+        }
+
+        .square.dark {
+            background-color: #b58863;
+        }
+
+        .square.selected {
+            background-color: #baca44 !important;
+            box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.3);
+        }
+
+        .square.highlight {
+            background-color: #a2d96f !important;
+        }
+
+        .square:hover {
+            opacity: 0.8;
+        }
+
+        .info-panel {
+            width: 250px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .info-box {
+            background: #f5f5f5;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+
+        .info-box h3 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .info-box p {
+            color: #666;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .status {
+            padding: 12px;
+            background: #e3f2fd;
+            border-left: 4px solid #2196f3;
+            border-radius: 4px;
+            font-size: 14px;
+            color: #1565c0;
+            min-height: 40px;
+            display: flex;
+            align-items: center;
+        }
+
+        .status.error {
+            background: #ffebee;
+            border-left-color: #f44336;
+            color: #c62828;
+        }
+
+        .status.success {
+            background: #e8f5e9;
+            border-left-color: #4caf50;
+            color: #2e7d32;
+        }
+
+        .status.warning {
+            background: #fff3e0;
+            border-left-color: #ff9800;
+            color: #e65100;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            flex-direction: column;
+        }
+
+        button {
+            padding: 12px;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #f0f0f0;
+            color: #333;
+            border: 1px solid #ddd;
+        }
+
+        .btn-secondary:hover {
+            background: #e0e0e0;
+            transform: translateY(-2px);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        .move-list {
+            background: #f9f9f9;
+            border: 1px solid #e0e0e0;
+            border-radius: 6px;
+            padding: 12px;
+            max-height: 200px;
+            overflow-y: auto;
+            font-size: 12px;
+            font-family: 'Courier New', monospace;
+        }
+
+        .move-item {
+            padding: 4px 0;
+            color: #666;
+        }
+
+        .title {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .title h1 {
+            color: #333;
+            font-size: 24px;
+            margin-bottom: 5px;
+        }
+
+        .title p {
+            color: #999;
+            font-size: 12px;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            background: #667eea;
+            border-radius: 50%;
+            animation: pulse 1.5s infinite;
+            margin-left: 8px;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                flex-direction: column;
+                padding: 20px;
+                gap: 20px;
+            }
+
+            .info-panel {
+                width: 100%;
+            }
+
+            .chess-board {
+                grid-template-columns: repeat(8, 50px);
+                grid-template-rows: repeat(8, 50px);
+            }
+
+            .square {
+                width: 50px;
+                height: 50px;
+                font-size: 35px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="game-section">
+            <div class="title">
+                <h1>♟ Chess Game</h1>
+                <p>Play against the computer</p>
+            </div>
+            <div class="chess-board" id="chessBoard"></div>
+        </div>
+
+        <div class="info-panel">
+            <div class="title">
+                <h3 style="margin: 0; color: #667eea;">Game Info</h3>
+            </div>
+
+            <div id="status" class="status">
+                Loading game...
+            </div>
+
+            <div class="info-box">
+                <h3>Turn</h3>
+                <p id="turnInfo">White</p>
+            </div>
+
+            <div class="info-box">
+                <h3>Game Status</h3>
+                <p id="gameStatus">In Progress</p>
+            </div>
+
+            <div class="button-group">
+                <button class="btn-primary" id="newGameBtn" onclick="newGame()">New Game</button>
+                <button class="btn-secondary" id="resetBtn" onclick="resetSelection()" title="Clear piece selection">Clear Selection</button>
+            </div>
+
+            <div class="info-box">
+                <h3>Moves</h3>
+                <div class="move-list" id="moveList">
+                    <div class="move-item">No moves yet</div>
+                </div>
+            </div>
+
+            <div class="info-box">
+                <h3>How to Play</h3>
+                <p style="font-size: 12px; line-height: 1.8;">
+                    1. Click a piece to select it<br>
+                    2. Click a highlighted square to move<br>
+                    3. The computer moves automatically<br>
+                    4. Chess rules apply
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const pieceUnicode = {
+            'P': '♙', 'N': '♘', 'B': '♗', 'R': '♖', 'Q': '♕', 'K': '♔',
+            'p': '♟', 'n': '♞', 'b': '♝', 'r': '♜', 'q': '♛', 'k': '♚'
+        };
+
+        let selectedSquare = null;
+        let legalMoves = [];
+        let moveHistory = [];
+        let gameInProgress = true;
+
+        async function initGame() {
+            await newGame();
+            updateBoard();
+        }
+
+        async function newGame() {
+            try {
+                const response = await fetch('/api/game/new', { method: 'POST' });
+                const data = await response.json();
+                selectedSquare = null;
+                legalMoves = [];
+                moveHistory = [];
+                updateStatus('Game started! You play as White.', 'success');
+                gameInProgress = true;
+                await updateBoard();
+            } catch (error) {
+                updateStatus('Error starting new game: ' + error.message, 'error');
+            }
+        }
+
+        async function updateBoard() {
+            try {
+                const response = await fetch('/api/game');
+                const gameState = await response.json();
+                
+                renderBoard(gameState.board);
+                updateTurnInfo(gameState.turn);
+                
+                if (gameState.game_over) {
+                    updateGameStatus(gameState.result || 'Game Over');
+                    gameInProgress = false;
+                } else {
+                    updateGameStatus('In Progress');
+                }
+            } catch (error) {
+                updateStatus('Error updating board: ' + error.message, 'error');
+            }
+        }
+
+        function renderBoard(fen) {
+            const board = document.getElementById('chessBoard');
+            board.innerHTML = '';
+            
+            const board_array = new Array(64);
+            const pieces = fen.split(' ')[0].split('/');
+            
+            let idx = 0;
+            pieces.forEach(rank => {
+                for (let char of rank) {
+                    if (isNaN(char)) {
+                        board_array[idx] = char;
+                        idx++;
+                    } else {
+                        idx += parseInt(char);
+                    }
+                }
+            });
+
+            for (let i = 0; i < 64; i++) {
+                const square = document.createElement('div');
+                const row = Math.floor(i / 8);
+                const col = i % 8;
+                const isLight = (row + col) % 2 === 0;
+                
+                square.className = `square ${isLight ? 'light' : 'dark'}`;
+                square.id = `square-${i}`;
+                square.dataset.index = i;
+                
+                const piece = board_array[i];
+                if (piece) {
+                    square.textContent = pieceUnicode[piece] || piece;
+                }
+
+                square.addEventListener('click', () => handleSquareClick(i));
+                board.appendChild(square);
+            }
+        }
+
+        async function handleSquareClick(index) {
+            if (!gameInProgress) {
+                updateStatus('Game is over. Start a new game.', 'warning');
+                return;
+            }
+
+            const squareNotation = indexToNotation(index);
+
+            if (selectedSquare === null) {
+                const square = document.getElementById(`square-${index}`);
+                if (square.textContent) {
+                    selectedSquare = index;
+                    square.classList.add('selected');
+                    
+                    await getLegalMovesForSquare(squareNotation);
+                }
+            } else {
+                if (selectedSquare === index) {
+                    resetSelection();
+                } else {
+                    const fromNotation = indexToNotation(selectedSquare);
+                    
+                    try {
+                        const response = await fetch('/api/game/move', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                from_square: fromNotation,
+                                to_square: squareNotation
+                            })
+                        });
+
+                        if (response.ok) {
+                            const gameState = await response.json();
+                            moveHistory.push(`${fromNotation} → ${squareNotation}`);
+                            updateMoveList();
+                            resetSelection();
+                            await updateBoard();
+                            updateStatus('Your move processed. Computer is thinking...', 'success');
+                        } else {
+                            const error = await response.json();
+                            updateStatus('Invalid move: ' + error.detail, 'error');
+                        }
+                    } catch (error) {
+                        updateStatus('Error making move: ' + error.message, 'error');
+                    }
+                }
+            }
+        }
+
+        async function getLegalMovesForSquare(square) {
+            try {
+                const response = await fetch('/api/game');
+                const gameState = await response.json();
+                
+                legalMoves = gameState.legal_moves.filter(move => move.startsWith(square));
+                
+                legalMoves.forEach(move => {
+                    const toSquare = move.substring(2);
+                    const index = notationToIndex(toSquare);
+                    const squareEl = document.getElementById(`square-${index}`);
+                    if (squareEl) {
+                        squareEl.classList.add('highlight');
+                    }
+                });
+            } catch (error) {
+                updateStatus('Error getting legal moves: ' + error.message, 'error');
+            }
+        }
+
+        function resetSelection() {
+            if (selectedSquare !== null) {
+                document.getElementById(`square-${selectedSquare}`).classList.remove('selected');
+            }
+            legalMoves.forEach(move => {
+                const index = notationToIndex(move.substring(2));
+                const squareEl = document.getElementById(`square-${index}`);
+                if (squareEl) {
+                    squareEl.classList.remove('highlight');
+                }
+            });
+            selectedSquare = null;
+            legalMoves = [];
+        }
+
+        function indexToNotation(index) {
+            const col = String.fromCharCode(97 + (index % 8));
+            const row = 8 - Math.floor(index / 8);
+            return col + row;
+        }
+
+        function notationToIndex(notation) {
+            const col = notation.charCodeAt(0) - 97;
+            const row = 8 - parseInt(notation[1]);
+            return row * 8 + col;
+        }
+
+        function updateTurnInfo(turn) {
+            document.getElementById('turnInfo').textContent = turn.charAt(0).toUpperCase() + turn.slice(1);
+        }
+
+        function updateGameStatus(status) {
+            document.getElementById('gameStatus').textContent = status;
+        }
+
+        function updateStatus(message, type = 'info') {
+            const statusEl = document.getElementById('status');
+            statusEl.textContent = message;
+            statusEl.className = 'status';
+            if (type) {
+                statusEl.classList.add(type);
+            }
+        }
+
+        function updateMoveList() {
+            const moveListEl = document.getElementById('moveList');
+            moveListEl.innerHTML = moveHistory.map((move, idx) => 
+                `<div class="move-item">${idx + 1}. ${move}</div>`
+            ).join('');
+        }
+
+        // Initialize the game when the page loads
+        window.addEventListener('load', initGame);
+    </script>
+</body>
+</html>
